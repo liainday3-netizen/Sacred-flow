@@ -1,0 +1,182 @@
+import * as THREE from "three";
+
+const TAU = Math.PI * 2;
+
+function makeFlowerOfLife(color) {
+  const group = new THREE.Group();
+  const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.23, depthWrite: false });
+  const radius = 1.42;
+  const circle = new THREE.CircleGeometry(radius, 96);
+  circle.deleteAttribute("normal");
+  const positions = circle.attributes.position;
+  const ringGeometry = new THREE.BufferGeometry().setFromPoints(
+    Array.from({ length: positions.count }, (_, i) => new THREE.Vector3(positions.getX(i), positions.getY(i), 0))
+  );
+  const addRing = (x, y) => {
+    const points = [];
+    for (let i = 0; i <= 96; i++) {
+      const a = (i / 96) * TAU;
+      points.push(new THREE.Vector3(x + Math.cos(a) * radius, y + Math.sin(a) * radius, 0));
+    }
+    group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), material));
+  };
+  addRing(0, 0);
+  const offsets = [[1,0],[-1,0],[0.5,Math.sqrt(3)/2],[0.5,-Math.sqrt(3)/2],[-0.5,Math.sqrt(3)/2],[-0.5,-Math.sqrt(3)/2]];
+  offsets.forEach(([x,y]) => addRing(x * radius, y * radius));
+  group.rotation.x = Math.PI / 2;
+  group.scale.setScalar(1.14);
+  group.position.y = -0.15;
+  group.userData.ringGeometry = ringGeometry;
+  return group;
+}
+
+function makeStars() {
+  const count = 1600;
+  const positions = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const r = 12 + Math.random() * 34;
+    const theta = Math.random() * TAU;
+    const z = (Math.random() - 0.5) * 30;
+    positions[i * 3] = Math.cos(theta) * r;
+    positions[i * 3 + 1] = Math.sin(theta) * r;
+    positions[i * 3 + 2] = z;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({ color: "#d8d4c8", size: 0.035, transparent: true, opacity: 0.7, sizeAttenuation: true });
+  return new THREE.Points(geometry, material);
+}
+
+export function createUniverse(canvas, accent = "#d7bd7b") {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2("#05070b", 0.014);
+  const camera = new THREE.PerspectiveCamera(42, canvas.clientWidth / Math.max(1, canvas.clientHeight), 0.1, 120);
+  camera.position.set(0, 2.1, 10.5);
+
+  scene.add(new THREE.AmbientLight("#8c9aaa", 0.62));
+  const key = new THREE.PointLight(accent, 28, 28, 2);
+  key.position.set(3.5, 4.5, 3);
+  scene.add(key);
+  const fill = new THREE.PointLight("#5576a8", 18, 30, 2);
+  fill.position.set(-4, -1, -3);
+  scene.add(fill);
+
+  const world = new THREE.Group();
+  scene.add(world);
+  const stars = makeStars();
+  world.add(stars);
+
+  const coreMaterial = new THREE.MeshPhysicalMaterial({
+    color: "#d7c18a", metalness: 0.28, roughness: 0.16,
+    transmission: 0.12, thickness: 0.7, clearcoat: 1, clearcoatRoughness: 0.12,
+    emissive: accent, emissiveIntensity: 0.22,
+  });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.12, 1), coreMaterial);
+  world.add(core);
+
+  const wire = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.62, 1),
+    new THREE.MeshBasicMaterial({ color: accent, wireframe: true, transparent: true, opacity: 0.55 })
+  );
+  world.add(wire);
+
+  const haloMaterial = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+  const halos = [];
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.3 + i * 0.36, 0.008, 8, 180), haloMaterial.clone());
+    ring.rotation.set(Math.PI / 2 + i * 0.56, i * 0.7, i * 0.36);
+    world.add(ring);
+    halos.push(ring);
+  }
+
+  const flower = makeFlowerOfLife(accent);
+  flower.position.z = -0.9;
+  flower.scale.setScalar(1.25);
+  world.add(flower);
+
+  const nodes = [];
+  for (let i = 0; i < 7; i++) {
+    const angle = (i / 7) * TAU;
+    const node = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.105, 0),
+      new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.7, metalness: 0.3, roughness: 0.22 })
+    );
+    node.position.set(Math.cos(angle) * 3.25, Math.sin(angle) * 1.25, Math.sin(angle * 2) * 0.5);
+    world.add(node);
+    nodes.push(node);
+  }
+
+  const floor = new THREE.GridHelper(24, 48, accent, "#24303b");
+  floor.position.y = -3.1;
+  floor.material.transparent = true;
+  floor.material.opacity = 0.12;
+  world.add(floor);
+
+  let frame = 0;
+  let raf = 0;
+  let disposed = false;
+  const resize = () => {
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+
+  const animate = () => {
+    if (disposed) return;
+    raf = requestAnimationFrame(animate);
+    frame += 0.005;
+    core.rotation.y += 0.0025;
+    core.rotation.x = Math.sin(frame * 0.5) * 0.13;
+    wire.rotation.y -= 0.0015;
+    wire.rotation.x += 0.0009;
+    flower.rotation.z += 0.0007;
+    halos.forEach((ring, i) => {
+      ring.rotation.z += 0.001 + i * 0.00035;
+      ring.rotation.x += 0.0003 * (i + 1);
+    });
+    nodes.forEach((node, i) => {
+      node.position.y += Math.sin(frame * 1.3 + i) * 0.0009;
+      node.rotation.x += 0.009;
+      node.rotation.y += 0.007;
+    });
+    stars.rotation.z += 0.00004;
+    renderer.render(scene, camera);
+  };
+  animate();
+
+  return {
+    setAccent(nextAccent) {
+      key.color.set(nextAccent);
+      coreMaterial.emissive.set(nextAccent);
+      wire.material.color.set(nextAccent);
+      halos.forEach((ring) => ring.material.color.set(nextAccent));
+      nodes.forEach((node) => {
+        node.material.color.set(nextAccent);
+        node.material.emissive.set(nextAccent);
+      });
+      flower.children.forEach((child) => child.material.color.set(nextAccent));
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      scene.traverse((object) => {
+        object.geometry?.dispose?.();
+        if (Array.isArray(object.material)) object.material.forEach((m) => m.dispose());
+        else object.material?.dispose?.();
+      });
+      renderer.dispose();
+    },
+  };
+}
