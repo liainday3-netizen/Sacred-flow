@@ -42,7 +42,9 @@ function makeStars() {
 
 export function createUniverse(canvas, accent = "#d7bd7b") {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+  const mobileViewport = window.matchMedia("(max-width: 700px)").matches;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobileViewport ? 1.35 : 1.8));
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -119,6 +121,24 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
     nodes.push(node);
   }
 
+  const guardianGeometries = [
+    new THREE.TetrahedronGeometry(0.31, 0),
+    new THREE.BoxGeometry(0.42, 0.42, 0.42),
+    new THREE.OctahedronGeometry(0.34, 0),
+    new THREE.DodecahedronGeometry(0.31, 0),
+    new THREE.IcosahedronGeometry(0.31, 0),
+  ];
+  const guardians = guardianGeometries.map((geometry, index) => {
+    const guardian = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.24, metalness: 0.52, roughness: 0.2, wireframe: index === 4 })
+    );
+    const angle = (index / guardianGeometries.length) * TAU + 0.3;
+    guardian.position.set(Math.cos(angle) * 3.85, Math.sin(angle * 2) * 1.25, Math.sin(angle) * 0.8);
+    world.add(guardian);
+    return guardian;
+  });
+
   const floor = new THREE.GridHelper(24, 48, accent, "#24303b");
   floor.position.y = -3.1;
   floor.material.transparent = true;
@@ -151,13 +171,14 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
   const animate = () => {
     if (disposed) return;
     raf = requestAnimationFrame(animate);
-    frame += 0.005;
-    world.rotation.y += (pointerX - world.rotation.y) * 0.018;
-    world.rotation.x += (pointerY - world.rotation.x) * 0.018;
-    core.rotation.y += 0.0025;
-    core.rotation.x = Math.sin(frame * 0.5) * 0.13;
-    wire.rotation.y -= 0.0015;
-    wire.rotation.x += 0.0009;
+    frame += reducedMotion ? 0.001 : 0.005;
+    const motionFactor = reducedMotion ? 0.2 : 1;
+    world.rotation.y += (pointerX - world.rotation.y) * 0.018 * motionFactor;
+    world.rotation.x += (pointerY - world.rotation.x) * 0.018 * motionFactor;
+    core.rotation.y += 0.0025 * motionFactor;
+    core.rotation.x = Math.sin(frame * 0.5) * 0.13 * motionFactor;
+    wire.rotation.y -= 0.0015 * motionFactor;
+    wire.rotation.x += 0.0009 * motionFactor;
     flower.rotation.z += 0.0007;
     halos.forEach((ring, i) => {
       ring.rotation.z += 0.001 + i * 0.00035;
@@ -167,6 +188,10 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
       node.position.y += Math.sin(frame * 1.3 + i) * 0.0009;
       node.rotation.x += 0.009;
       node.rotation.y += 0.007;
+    });
+    guardians.forEach((guardian, i) => {
+      guardian.rotation.x += 0.002 + i * 0.00025;
+      guardian.rotation.y -= 0.0025 + i * 0.0002;
     });
     stars.rotation.z += 0.00004;
     renderer.render(scene, camera);
@@ -192,6 +217,10 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
       nodes.forEach((node) => {
         node.material.color.set(nextAccent);
         node.material.emissive.set(nextAccent);
+      });
+      guardians.forEach((guardian) => {
+        guardian.material.color.set(nextAccent);
+        guardian.material.emissive.set(nextAccent);
       });
       flower.children.forEach((child) => child.material.color.set(nextAccent));
       coreMaterial.emissiveIntensity = gateId === "fire" ? 0.38 : gateId === "one" ? 0.3 : 0.22;
