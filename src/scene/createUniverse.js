@@ -80,6 +80,19 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
   );
   world.add(wire);
 
+  const geometryForGate = (gateId) => {
+    switch (gateId) {
+      case "earth": return new THREE.BoxGeometry(1.75, 1.75, 1.75, 1, 1, 1);
+      case "water": return new THREE.IcosahedronGeometry(1.2, 2);
+      case "fire": return new THREE.TetrahedronGeometry(1.45, 1);
+      case "air": return new THREE.OctahedronGeometry(1.38, 1);
+      case "ether": return new THREE.DodecahedronGeometry(1.32, 1);
+      case "crystal": return new THREE.IcosahedronGeometry(1.18, 2);
+      case "one": return new THREE.SphereGeometry(1.16, 40, 28);
+      default: return new THREE.IcosahedronGeometry(1.12, 1);
+    }
+  };
+
   const haloMaterial = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
   const halos = [];
   for (let i = 0; i < 3; i++) {
@@ -115,6 +128,16 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
   let frame = 0;
   let raf = 0;
   let disposed = false;
+  let pointerX = 0;
+  let pointerY = 0;
+  const onPointerMove = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointerX = ((event.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 0.34;
+    pointerY = ((event.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 0.2;
+  };
+  const onPointerLeave = () => { pointerX = 0; pointerY = 0; };
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerleave", onPointerLeave);
   const resize = () => {
     const width = Math.max(1, canvas.clientWidth);
     const height = Math.max(1, canvas.clientHeight);
@@ -129,6 +152,8 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
     if (disposed) return;
     raf = requestAnimationFrame(animate);
     frame += 0.005;
+    world.rotation.y += (pointerX - world.rotation.y) * 0.018;
+    world.rotation.x += (pointerY - world.rotation.x) * 0.018;
     core.rotation.y += 0.0025;
     core.rotation.x = Math.sin(frame * 0.5) * 0.13;
     wire.rotation.y -= 0.0015;
@@ -149,19 +174,34 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
   animate();
 
   return {
-    setAccent(nextAccent) {
+    setGate(gateId, nextAccent) {
+      const nextGeometry = geometryForGate(gateId);
+      core.geometry.dispose();
+      core.geometry = nextGeometry;
+      wire.geometry.dispose();
+      wire.geometry = gateId === "one"
+        ? new THREE.DodecahedronGeometry(1.62, 1)
+        : new THREE.IcosahedronGeometry(1.62, gateId === "crystal" ? 2 : 1);
       key.color.set(nextAccent);
       coreMaterial.emissive.set(nextAccent);
       wire.material.color.set(nextAccent);
-      halos.forEach((ring) => ring.material.color.set(nextAccent));
+      halos.forEach((ring, index) => {
+        ring.material.color.set(nextAccent);
+        ring.rotation.set(Math.PI / 2 + index * 0.56, index * 0.7, index * 0.36 + (gateId === "water" ? 0.45 : 0));
+      });
       nodes.forEach((node) => {
         node.material.color.set(nextAccent);
         node.material.emissive.set(nextAccent);
       });
       flower.children.forEach((child) => child.material.color.set(nextAccent));
+      coreMaterial.emissiveIntensity = gateId === "fire" ? 0.38 : gateId === "one" ? 0.3 : 0.22;
+      scene.fog.color.set(gateId === "water" ? "#06121b" : gateId === "fire" ? "#160b09" : gateId === "ether" ? "#0e0b1c" : "#05070b");
+      scene.fog.density = gateId === "air" ? 0.009 : gateId === "crystal" ? 0.018 : 0.014;
     },
     dispose() {
       disposed = true;
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerleave", onPointerLeave);
       cancelAnimationFrame(raf);
       observer.disconnect();
       scene.traverse((object) => {
