@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASSET_REGISTRY, isVerifiedAssetContract } from "../src/lib/assetRegistry.js";
+import { ASSET_REGISTRY, hasEvmAddressShape } from "../src/lib/assetRegistry.js";
 
 test("asset registry does not invent deployed contracts", () => {
   assert.equal(ASSET_REGISTRY.solana.programId, null);
