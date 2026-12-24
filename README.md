@@ -5,22 +5,24 @@ A standalone immersive experience built with React, Three.js and the Web Audio A
 ## Experience
 - A real-time Three.js scene with a crystalline icosahedron, orbital rings, seven orbiting nodes, star field and Flower of Life geometry.
 - Seven ordered gates: Earth, Water, Fire, Air, Ether, Crystal and THE ONE (the final culmination).
-- Seven generated ambient tones. Audio starts only after a user gesture and can be paused or volume-adjusted.
+- Three-layer generated ambient tones for each gate. Audio starts only after a user gesture and can be paused or volume-adjusted.
 - Responsive layout, keyboard-accessible controls, reduced-motion CSS support and graceful browser capability checks.
 
 ## Blockchain capability
 - Self-custody wallet connection for Solana-compatible wallets (Phantom and compatible injected providers).
 - EVM wallet connection for injected EIP-1193 providers, with Base and Base Sepolia network identification.
 - Account-change and chain-change listeners.
+- Read-only native balance display for EVM wallets; optional Solana balance lookup through a configured RPC endpoint.
 - Explorer links for connected account addresses.
-- No seed phrase collection, private-key access, transaction signing, token issuance or contract calls.
+- An explicit asset registry boundary for future Solana and Base crystalline collectibles.
 
-This is a wallet identity and chain-readiness layer, not a deployed token or NFT system. Before enabling on-chain assets, add reviewed contract addresses, chain IDs, metadata standards, RPC configuration, threat modelling and independent contract review. Wallet connection alone does not establish ownership of an in-app asset.
+This is a wallet identity and read-only chain interface, not a deployed token or NFT system. Contract and program addresses are intentionally empty. Before enabling on-chain assets, add verified deployment addresses, chain IDs, metadata standards, RPC configuration, threat modelling and independent contract review. Wallet connection alone does not establish ownership of an in-app asset.
 
 ## Local development
 Requires Node.js 18+.
 
 ```bash
+cp .env.example .env
 npm install
 npm run dev
 ```
