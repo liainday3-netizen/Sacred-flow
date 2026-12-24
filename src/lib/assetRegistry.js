@@ -7,6 +7,6 @@ export const ASSET_REGISTRY = Object.freeze({
   base: Object.freeze({ chainId: 8453, collection: null, contractAddress: null, standard: "ERC-721 / ERC-1155 (not configured)" }),
 });
 
-export function isVerifiedAssetContract(entry) {
+export function hasEvmAddressShape(entry) {
   return Boolean(entry && typeof entry.contractAddress === "string" && /^0x[a-fA-F0-9]{40}$/.test(entry.contractAddress));
 }
