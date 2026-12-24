@@ -179,21 +179,21 @@ export function createUniverse(canvas, accent = "#d7bd7b") {
     core.rotation.x = Math.sin(frame * 0.5) * 0.13 * motionFactor;
     wire.rotation.y -= 0.0015 * motionFactor;
     wire.rotation.x += 0.0009 * motionFactor;
-    flower.rotation.z += 0.0007;
+    flower.rotation.z += 0.0007 * motionFactor;
     halos.forEach((ring, i) => {
-      ring.rotation.z += 0.001 + i * 0.00035;
-      ring.rotation.x += 0.0003 * (i + 1);
+      ring.rotation.z += (0.001 + i * 0.00035) * motionFactor;
+      ring.rotation.x += 0.0003 * (i + 1) * motionFactor;
     });
     nodes.forEach((node, i) => {
-      node.position.y += Math.sin(frame * 1.3 + i) * 0.0009;
-      node.rotation.x += 0.009;
-      node.rotation.y += 0.007;
+      node.position.y += Math.sin(frame * 1.3 + i) * 0.0009 * motionFactor;
+      node.rotation.x += 0.009 * motionFactor;
+      node.rotation.y += 0.007 * motionFactor;
     });
     guardians.forEach((guardian, i) => {
-      guardian.rotation.x += 0.002 + i * 0.00025;
-      guardian.rotation.y -= 0.0025 + i * 0.0002;
+      guardian.rotation.x += (0.002 + i * 0.00025) * motionFactor;
+      guardian.rotation.y -= (0.0025 + i * 0.0002) * motionFactor;
     });
-    stars.rotation.z += 0.00004;
+    stars.rotation.z += 0.00004 * motionFactor;
     renderer.render(scene, camera);
   };
   animate();
