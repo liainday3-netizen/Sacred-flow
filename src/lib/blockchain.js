@@ -4,6 +4,8 @@ export async function readWalletBalance(wallet) {
   if (!wallet?.address) return null;
 
   if (wallet.family === "evm") {
+    const supportedEthChains = new Set(["0x2105", "0x14a34", "0x1", "0xaa36a7"]);
+    if (!supportedEthChains.has(String(wallet.chainId).toLowerCase())) return null;
     const raw = await wallet.provider.request({ method: "eth_getBalance", params: [wallet.address, "latest"] });
     const wei = BigInt(raw);
     const whole = wei / 10n ** 18n;
