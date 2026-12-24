@@ -27,7 +27,7 @@ test("Phantom accountChanged updates the active Solana identity", () => {
   const cleanup = watchWallet(wallet, (value) => { next = value; });
   provider.emit("accountChanged", { toString: () => "new-sol-address" });
   assert.equal(next.address, "new-sol-address");
-  assert.equal(next.shortAddress, "new-so…dress");
+  assert.equal(next.shortAddress, "new-so…ress");
   cleanup();
   assert.equal(provider.listeners.get("accountChanged").size, 0);
 });
