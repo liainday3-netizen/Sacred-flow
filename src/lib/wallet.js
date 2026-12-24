@@ -4,7 +4,6 @@ const EVM_NETWORKS = {
   "0x1": { name: "Ethereum", explorer: "https://etherscan.io" },
   "0xaa36a7": { name: "Sepolia", explorer: "https://sepolia.etherscan.io" },
 };
-
 const shorten = (address) => address ? `${address.slice(0, 6)}…${address.slice(-4)}` : "";
 
 export async function connectEvm() {
@@ -31,17 +30,32 @@ export async function disconnectWallet(wallet) {
 }
 
 export function watchWallet(wallet, onChange) {
-  if (!wallet?.provider?.on) return () => {};
-  const provider = wallet.provider;
-  const accountHandler = (accounts) => onChange(Array.isArray(accounts) && accounts.length ? { ...wallet, address: accounts[0], shortAddress: shorten(accounts[0]) } : null);
-  const chainHandler = (chainId) => {
-    const network = EVM_NETWORKS[String(chainId).toLowerCase()] || { name: `EVM chain ${chainId}`, explorer: null };
-    onChange({ ...wallet, chainId, network: network.name, explorer: network.explorer });
+  const provider = wallet?.provider;
+  if (typeof provider?.on !== "function") return () => {};
+  const cleanups = [];
+  const subscribe = (event, handler) => {
+    provider.on(event, handler);
+    cleanups.push(() => {
+      if (typeof provider.removeListener === "function") provider.removeListener(event, handler);
+      else if (typeof provider.off === "function") provider.off(event, handler);
+    });
   };
-  provider.on("accountsChanged", accountHandler);
-  if (wallet.family === "evm") provider.on("chainChanged", chainHandler);
-  return () => {
-    provider.removeListener?.("accountsChanged", accountHandler);
-    provider.removeListener?.("chainChanged", chainHandler);
-  };
+  if (wallet.family === "evm") {
+    subscribe("accountsChanged", (accounts) => {
+      onChange(Array.isArray(accounts) && accounts[0] ? { ...wallet, address: accounts[0], shortAddress: shorten(accounts[0]) } : null);
+    });
+    subscribe("chainChanged", (chainId) => {
+      const network = EVM_NETWORKS[String(chainId).toLowerCase()] || { name: `EVM chain ${chainId}`, explorer: null };
+      onChange({ ...wallet, chainId, network: network.name, explorer: network.explorer });
+    });
+  } else if (wallet.family === "solana") {
+    subscribe("accountChanged", (publicKey) => {
+      const address = publicKey?.toString?.() || "";
+      onChange(address ? { ...wallet, address, shortAddress: shorten(address) } : null);
+    });
+    subscribe("accountsChanged", (accounts) => {
+      onChange(Array.isArray(accounts) && accounts[0] ? { ...wallet, address: accounts[0], shortAddress: shorten(accounts[0]) } : null);
+    });
+  }
+  return () => cleanups.forEach((cleanup) => cleanup());
 }
