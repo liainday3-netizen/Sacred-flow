@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { GATES } from "./data/gates.js";
-import { createUniverse } from "./scene/createUniverse.js";
 import { startTone, setTone, setVolume, stopTone } from "./lib/audio.js";
 import { connectEvm, connectSolana, disconnectWallet, watchWallet } from "./lib/wallet.js";
 import { readWalletBalance } from "./lib/blockchain.js";
@@ -34,13 +33,24 @@ export default function App() {
   const [walletMenu, setWalletMenu] = useState(false);
  
   useEffect(() => {
-    if (!canvasRef.current) return;
-    try {
-      sceneRef.current = createUniverse(canvasRef.current, activeGate.color);
-    } catch {
-      setSceneError("This browser could not initialize WebGL. Try an updated browser with hardware acceleration enabled.");
-    }
-    return () => sceneRef.current?.dispose();
+    let disposed = false;
+    import("./scene/createUniverse.js")
+      .then(({ createUniverse }) => {
+        if (disposed || !canvasRef.current) return;
+        try {
+          sceneRef.current = createUniverse(canvasRef.current, activeGate.color);
+        } catch {
+          setSceneError("This browser could not initialize WebGL. Try an updated browser with hardware acceleration enabled.");
+        }
+      })
+      .catch(() => {
+        if (!disposed) setSceneError("The 3D scene could not be loaded. Refresh the page or try an updated browser.");
+      });
+    return () => {
+      disposed = true;
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
+    };
   }, []);
 
   useEffect(() => {
