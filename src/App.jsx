@@ -3,6 +3,7 @@ import { GATES } from "./data/gates.js";
 import { createUniverse } from "./scene/createUniverse.js";
 import { startTone, setTone, setVolume, stopTone } from "./lib/audio.js";
 import { connectEvm, connectSolana, disconnectWallet, watchWallet } from "./lib/wallet.js";
+import { readWalletBalance } from "./lib/blockchain.js";
 
 function Icon({ name }) {
   const paths = {
@@ -26,6 +27,8 @@ export default function App() {
   const [wallet, setWallet] = useState(null);
   const [walletBusy, setWalletBusy] = useState(false);
   const [walletError, setWalletError] = useState("");
+  const [walletBalance, setWalletBalance] = useState(null);
+  const [walletBalanceLoading, setWalletBalanceLoading] = useState(false);
   const [walletMenu, setWalletMenu] = useState(false);
   const [showGateInfo, setShowGateInfo] = useState(false);
 
@@ -39,6 +42,17 @@ export default function App() {
     sceneRef.current?.setAccent(activeGate.color);
     if (soundOn) setTone(activeGate.tone);
   }, [activeGate, soundOn]);
+
+  useEffect(() => {
+    if (!wallet) { setWalletBalance(null); return; }
+    let current = true;
+    setWalletBalanceLoading(true);
+    readWalletBalance(wallet)
+      .then((balance) => { if (current) setWalletBalance(balance); })
+      .catch(() => { if (current) setWalletBalance(null); })
+      .finally(() => { if (current) setWalletBalanceLoading(false); });
+    return () => { current = false; };
+  }, [wallet?.family, wallet?.address, wallet?.chainId]);
 
   useEffect(() => {
     if (!wallet) return;
@@ -69,6 +83,7 @@ export default function App() {
       const connected = family === "solana" ? await connectSolana() : await connectEvm();
       walletRef.current = connected;
       setWallet(connected);
+      setWalletBalance(null);
       setWalletMenu(false);
     } catch (error) {
       setWalletError(error.message || "Wallet connection failed.");
@@ -82,6 +97,7 @@ export default function App() {
     catch (error) { setWalletError(error.message || "Wallet disconnect failed."); }
     walletRef.current = null;
     setWallet(null);
+    setWalletBalance(null);
   }
 
   function selectGate(gate) {
@@ -108,7 +124,7 @@ export default function App() {
             )}
             {walletMenu && <div className="wallet-popover">
               <div className="popover-heading">{wallet ? "CONNECTED IDENTITY" : "CONNECT A WALLET"}<button onClick={() => setWalletMenu(false)} aria-label="Close wallet menu"><Icon name="close" /></button></div>
-              {wallet ? <><p className="wallet-full">{wallet.address}</p><p className="wallet-network">{wallet.family.toUpperCase()} · {wallet.network}</p>{wallet.explorer && <a className="explorer-link" href={`${wallet.explorer}/account/${wallet.address}`} target="_blank" rel="noreferrer">VIEW ON EXPLORER <Icon name="arrow" /></a>}<button className="disconnect-button" onClick={handleDisconnect}>DISCONNECT</button></> : <><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("solana")}><b>Solana</b><span>Phantom and compatible wallets</span></button><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("evm")}><b>EVM / Base</b><span>MetaMask, Coinbase Wallet and compatible</span></button></>}
+              {wallet ? <><p className="wallet-full">{wallet.address}</p><p className="wallet-network">{wallet.family.toUpperCase()} · {wallet.network}</p><p className="wallet-network">{walletBalanceLoading ? "Reading native balance…" : walletBalance ? `BALANCE · ${walletBalance.amount} ${walletBalance.symbol}` : "Native balance unavailable · RPC not configured"}</p>{wallet.explorer && <a className="explorer-link" href={`${wallet.explorer}/account/${wallet.address}`} target="_blank" rel="noreferrer">VIEW ON EXPLORER <Icon name="arrow" /></a>}<button className="disconnect-button" onClick={handleDisconnect}>DISCONNECT</button></> : <><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("solana")}><b>Solana</b><span>Phantom and compatible wallets</span></button><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("evm")}><b>EVM / Base</b><span>MetaMask, Coinbase Wallet and compatible</span></button></>}
               {walletError && <p className="wallet-error" role="alert">{walletError}</p>}
               <p className="wallet-note">Self-custody connection only. This experience never requests a seed phrase or sends transactions.</p>
             </div>}
