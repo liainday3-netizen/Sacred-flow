@@ -3,7 +3,8 @@
 A standalone immersive experience built with React, Three.js and the Web Audio API. It is intentionally independent from Quantum Nexus while its experience and wallet boundaries are validated.
 
 ## Experience
-- A real-time Three.js scene with a crystalline icosahedron, orbital rings, seven orbiting nodes, star field and Flower of Life geometry.
+- A real-time Three.js scene with gate-specific Platonic geometry, five orbiting Platonic forms, seven orbiting nodes, star field and Flower of Life geometry.
+- Pointer parallax, responsive rendering and reduced-motion support.
 - Seven ordered gates: Earth, Water, Fire, Air, Ether, Crystal and THE ONE (the final culmination).
 - Three-layer generated ambient tones for each gate. Audio starts only after a user gesture and can be paused or volume-adjusted.
 - Responsive layout, keyboard-accessible controls, reduced-motion CSS support and graceful browser capability checks.
