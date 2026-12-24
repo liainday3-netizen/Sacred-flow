@@ -29,11 +29,17 @@ export default function App() {
   const [walletError, setWalletError] = useState("");
   const [walletBalance, setWalletBalance] = useState(null);
   const [walletBalanceLoading, setWalletBalanceLoading] = useState(false);
+  const [sceneError, setSceneError] = useState("");
+  const [audioError, setAudioError] = useState("");
   const [walletMenu, setWalletMenu] = useState(false);
  
   useEffect(() => {
     if (!canvasRef.current) return;
-    sceneRef.current = createUniverse(canvasRef.current, activeGate.color);
+    try {
+      sceneRef.current = createUniverse(canvasRef.current, activeGate.color);
+    } catch {
+      setSceneError("This browser could not initialize WebGL. Try an updated browser with hardware acceleration enabled.");
+    }
     return () => sceneRef.current?.dispose();
   }, []);
 
@@ -71,7 +77,7 @@ export default function App() {
         setSoundOn(true);
       }
     } catch (error) {
-      setWalletError(error.message || "Audio could not start.");
+      setAudioError(error.message || "Audio could not start.");
     }
   }
 
@@ -141,7 +147,8 @@ export default function App() {
           </div>
         </div>
         <div className="scene-frame">
-          <canvas ref={canvasRef} aria-label="Animated sacred geometry universe: crystalline icosahedron, orbital rings and flower of life geometry" />
+          <canvas ref={canvasRef} aria-label="Animated sacred geometry universe: crystalline Platonic forms, orbital rings and Flower of Life geometry" />
+          {sceneError && <div className="scene-fallback" role="status">{sceneError}</div>}
           <div className="scene-label scene-label-top"><span>FIG. 01</span> · THE LIVING LATTICE</div>
           <div className="scene-label scene-label-bottom"><span>FORM / FIELD / FLOW</span><i>◌</i></div>
           <div className="scene-crosshair" aria-hidden="true">✧</div>
@@ -167,7 +174,8 @@ export default function App() {
         <div className="sound-orbit"><div className="sound-orbit-inner">♪</div><span className="orbit-dot dot-a"/><span className="orbit-dot dot-b"/></div>
         <div className="sound-copy"><div className="eyebrow">THE RESONANCE CHAMBER</div><h2>Let the form<br/><em>become sound.</em></h2><p>Seven generated ambient tones accompany the seven gates. Choose a threshold and let its frequency become part of the atmosphere. Sound begins only when you choose to play.</p>
           <div className="frequency-row"><span>MASTER VOLUME</span><input aria-label="Master volume" type="range" min="0.02" max="0.35" step="0.01" value={volume} onChange={e => { const next = Number(e.target.value); setVolumeState(next); setVolume(next); }} /><b>{Math.round(volume * 100)}%</b></div>
-          <button className={soundOn ? "sound-toggle playing" : "sound-toggle"} onClick={toggleSound}>{soundOn ? "PAUSE AMBIENCE" : "ACTIVATE AMBIENCE"} <span>{soundOn ? "Ⅱ" : "▶"}</span></button>
+          <button className={soundOn ? "sound-toggle playing" : "sound-toggle"} onClick={toggleSound} aria-pressed={soundOn}>{soundOn ? "PAUSE AMBIENCE" : "ACTIVATE AMBIENCE"} <span>{soundOn ? "Ⅱ" : "▶"}</span></button>
+          {audioError && <small className="wallet-error" role="alert">{audioError}</small>}
           <small className="sound-disclaimer">Creative ambient tones only — not a medical or therapeutic treatment.</small>
         </div>
       </section>
