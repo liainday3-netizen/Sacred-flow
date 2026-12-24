@@ -6,12 +6,6 @@ function makeFlowerOfLife(color) {
   const group = new THREE.Group();
   const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.23, depthWrite: false });
   const radius = 1.42;
-  const circle = new THREE.CircleGeometry(radius, 96);
-  circle.deleteAttribute("normal");
-  const positions = circle.attributes.position;
-  const ringGeometry = new THREE.BufferGeometry().setFromPoints(
-    Array.from({ length: positions.count }, (_, i) => new THREE.Vector3(positions.getX(i), positions.getY(i), 0))
-  );
   const addRing = (x, y) => {
     const points = [];
     for (let i = 0; i <= 96; i++) {
@@ -26,7 +20,6 @@ function makeFlowerOfLife(color) {
   group.rotation.x = Math.PI / 2;
   group.scale.setScalar(1.14);
   group.position.y = -0.15;
-  group.userData.ringGeometry = ringGeometry;
   return group;
 }
 
