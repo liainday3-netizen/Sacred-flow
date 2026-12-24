@@ -30,8 +30,7 @@ export default function App() {
   const [walletBalance, setWalletBalance] = useState(null);
   const [walletBalanceLoading, setWalletBalanceLoading] = useState(false);
   const [walletMenu, setWalletMenu] = useState(false);
-  const [showGateInfo, setShowGateInfo] = useState(false);
-
+ 
   useEffect(() => {
     if (!canvasRef.current) return;
     sceneRef.current = createUniverse(canvasRef.current, activeGate.color);
@@ -39,7 +38,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    sceneRef.current?.setAccent(activeGate.color);
+    sceneRef.current?.setGate(activeGate.id, activeGate.color);
     if (soundOn) setTone(activeGate.tone);
   }, [activeGate, soundOn]);
 
@@ -58,7 +57,7 @@ export default function App() {
     if (!wallet) return;
     const cleanup = watchWallet(wallet, setWallet);
     return cleanup;
-  }, [wallet?.family, wallet?.address]);
+  }, [wallet?.family, wallet?.address, wallet?.chainId]);
 
   useEffect(() => () => stopTone(), []);
 
@@ -102,8 +101,7 @@ export default function App() {
 
   function selectGate(gate) {
     setActiveGate(gate);
-    setShowGateInfo(true);
-  }
+   }
 
   return (
     <main className="universe-shell">
@@ -124,7 +122,7 @@ export default function App() {
             )}
             {walletMenu && <div className="wallet-popover">
               <div className="popover-heading">{wallet ? "CONNECTED IDENTITY" : "CONNECT A WALLET"}<button onClick={() => setWalletMenu(false)} aria-label="Close wallet menu"><Icon name="close" /></button></div>
-              {wallet ? <><p className="wallet-full">{wallet.address}</p><p className="wallet-network">{wallet.family.toUpperCase()} · {wallet.network}</p><p className="wallet-network">{walletBalanceLoading ? "Reading native balance…" : walletBalance ? `BALANCE · ${walletBalance.amount} ${walletBalance.symbol}` : "Native balance unavailable · RPC not configured"}</p>{wallet.explorer && <a className="explorer-link" href={`${wallet.explorer}/account/${wallet.address}`} target="_blank" rel="noreferrer">VIEW ON EXPLORER <Icon name="arrow" /></a>}<button className="disconnect-button" onClick={handleDisconnect}>DISCONNECT</button></> : <><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("solana")}><b>Solana</b><span>Phantom and compatible wallets</span></button><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("evm")}><b>EVM / Base</b><span>MetaMask, Coinbase Wallet and compatible</span></button></>}
+              {wallet ? <><p className="wallet-full">{wallet.address}</p><p className="wallet-network">{wallet.family.toUpperCase()} · {wallet.network}</p><p className="wallet-network">{walletBalanceLoading ? "Reading native balance…" : walletBalance ? `BALANCE · ${walletBalance.amount} ${walletBalance.symbol}` : "Native balance unavailable · check RPC or network settings"}</p>{wallet.explorer && <a className="explorer-link" href={`${wallet.explorer}/account/${wallet.address}`} target="_blank" rel="noreferrer">VIEW ON EXPLORER <Icon name="arrow" /></a>}<button className="disconnect-button" onClick={handleDisconnect}>DISCONNECT</button></> : <><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("solana")}><b>Solana</b><span>Phantom and compatible wallets</span></button><button className="wallet-option" disabled={walletBusy} onClick={() => handleConnect("evm")}><b>EVM / Base</b><span>MetaMask, Coinbase Wallet and compatible</span></button></>}
               {walletError && <p className="wallet-error" role="alert">{walletError}</p>}
               <p className="wallet-note">Self-custody connection only. This experience never requests a seed phrase or sends transactions.</p>
             </div>}
