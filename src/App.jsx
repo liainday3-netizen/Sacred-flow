@@ -157,7 +157,13 @@ export default function App() {
           </div>
         </div>
         <div className="scene-frame">
-          <canvas ref={canvasRef} aria-label="Animated sacred geometry universe: crystalline Platonic forms, orbital rings and Flower of Life geometry" />
+          <canvas ref={canvasRef} aria-label="Interactive 3D sacred geometry universe. Drag to rotate; pinch or scroll to zoom." />
+          <div className="scene-controls" aria-label="3D view controls">
+            <button type="button" onClick={() => sceneRef.current?.zoomIn()} aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" onClick={() => sceneRef.current?.zoomOut()} aria-label="Zoom out" title="Zoom out">−</button>
+            <button type="button" onClick={() => sceneRef.current?.resetView()} aria-label="Reset 3D view" title="Reset view">↺</button>
+          </div>
+          <div className="scene-interaction-hint">DRAG TO ROTATE · PINCH / SCROLL TO ZOOM</div>
           {sceneError && <div className="scene-fallback" role="status">{sceneError}</div>}
           <div className="scene-label scene-label-top"><span>FIG. 01</span> · THE LIVING LATTICE</div>
           <div className="scene-label scene-label-bottom"><span>FORM / FIELD / FLOW</span><i>◌</i></div>
